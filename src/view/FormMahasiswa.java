@@ -25,23 +25,27 @@ public class FormMahasiswa extends javax.swing.JFrame {
      * Creates new form FormMahasiswa
      */
     public FormMahasiswa() {
-        initComponents();
-        String[] kolom = {"No", "NIM", "Nama Mahasiswa", "Program Studi", "IPK"};
-        tableModel = new DefaultTableModel(kolom, 0);
-        tblMahasiswa.setModel(tableModel);
-        tampilData();
-        
+    initComponents();
+    String[] kolom = {"No", "NIM", "Nama Mahasiswa", "Program Studi", "IPK", "Predikat"};
+    tableModel = new DefaultTableModel(kolom, 0);
+    tblMahasiswa.setModel(tableModel);
+    tampilData();
     }
     
     // Mengisi ulang JTable dan menghitung rekap menggunakan perulangan for-each
 private void tampilData() {
-    tableModel.setRowCount(0); // Bersihkan baris lama
+    tableModel.setRowCount(0);
     int no = 1;
     double totalIpk = 0;
 
     for (Mahasiswa m : daftarMahasiswa) {
         Object[] baris = {
-            no++, m.getNim(), m.getNama(), m.getProdi(), String.format("%.2f", m.getIpk())
+            no++,
+            m.getNim(),
+            m.getNama(),
+            m.getProdi(),
+            String.format("%.2f", m.getIpk()),
+            m.getPredikat()                     // ← kolom ke-6
         };
         tableModel.addRow(baris);
         totalIpk += m.getIpk();
@@ -235,30 +239,48 @@ private void resetForm() {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
-       String nim   = txtNim.getText().trim();
-       String nama  = txtNama.getText().trim();
-       String prodi = String.valueOf(cmbProdi.getSelectedItem());
+        String nim   = txtNim.getText().trim();
+        String nama  = txtNama.getText().trim();
+        String prodi = String.valueOf(cmbProdi.getSelectedItem());
 
-       if (nim.isEmpty() || nama.isEmpty() || txtIpk.getText().trim().isEmpty()) {
-           JOptionPane.showMessageDialog(this, "NIM, Nama, dan IPK wajib diisi!",
-               "Peringatan", JOptionPane.WARNING_MESSAGE);
-           return;
-       }
+        if (nim.isEmpty() || nama.isEmpty() || txtIpk.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "NIM, Nama, dan IPK wajib diisi!",
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
-       try {
-           double ipk = Double.parseDouble(txtIpk.getText().trim());
-           if (ipk < 0.0 || ipk > 4.0) {
-               JOptionPane.showMessageDialog(this, "IPK harus berada di rentang 0.00 - 4.00!",
-                   "IPK Tidak Valid", JOptionPane.WARNING_MESSAGE);
-               return;
-           }
-           daftarMahasiswa.add(new Mahasiswa(nim, nama, prodi, ipk));
-           tampilData();
-           resetForm();
-       } catch (NumberFormatException e) {
-           JOptionPane.showMessageDialog(this, "Format IPK harus angka desimal (contoh: 3.75)!",
-               "Input Error", JOptionPane.ERROR_MESSAGE);
-       }
+        try {
+            double ipk = Double.parseDouble(txtIpk.getText().trim());
+            if (ipk < 0.0 || ipk > 4.0) {
+                JOptionPane.showMessageDialog(this, "IPK harus berada di rentang 0.00 - 4.00!",
+                    "IPK Tidak Valid", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            // ===== CEK NIM DUPLIKAT dengan for-each =====
+            boolean duplikat = false;
+            for (Mahasiswa m : daftarMahasiswa) {
+                if (m.getNim().equalsIgnoreCase(nim)) {
+                    duplikat = true;
+                    break;
+                }
+            }
+            if (duplikat) {
+                JOptionPane.showMessageDialog(this,
+                    "NIM " + nim + " sudah terdaftar!\nGunakan NIM yang berbeda.",
+                    "NIM Duplikat", JOptionPane.WARNING_MESSAGE);
+                txtNim.requestFocus();
+                return;   // batal menambahkan
+            }
+
+            daftarMahasiswa.add(new Mahasiswa(nim, nama, prodi, ipk));
+            tampilData();
+            resetForm();
+
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Format IPK harus angka desimal (contoh: 3.75)!",
+                "Input Error", JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_btnTambahActionPerformed
 
     private void tblMahasiswaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblMahasiswaMouseClicked
